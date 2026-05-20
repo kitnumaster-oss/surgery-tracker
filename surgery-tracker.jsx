@@ -4,7 +4,8 @@ import {
   Image as ImageIcon, Search, Plus, Edit2, Trash2, Download, Upload,
   Printer, BarChart3, List, LayoutDashboard, X, Save,
   FileSpreadsheet, Database, AlertCircle, CheckCircle2, Clock,
-  Settings, ArrowLeft, Eye, FolderOpen, UserPlus, ChevronDown
+  Settings, ArrowLeft, Eye, FolderOpen, UserPlus, ChevronDown,
+  Menu
 } from 'lucide-react';
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
@@ -79,10 +80,17 @@ function Toast({ msg, type, onClose }) {
 }
 
 // ─── Sidebar ─────────────────────────────────────────────────
-function Sidebar({ view, setView, cats, activeCat, setActiveCat, cases, patients, onAdd }) {
+function Sidebar({ view, setView, cats, activeCat, setActiveCat, cases, patients, onAdd, isOpen, onClose }) {
   const count = (id) => id==='all'?cases.length:cases.filter(c=>(c.categories||[]).includes(id)).length;
   return (
-    <aside className="w-60 bg-white border-r border-stone-200 flex flex-col h-full shrink-0">
+    <aside className={`
+      ${isOpen ? 'translate-x-0' : '-translate-x-full'} 
+      lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 
+      w-64 bg-white border-r border-stone-200 flex flex-col h-full shrink-0 
+      transition-transform duration-300 ease-in-out shadow-xl lg:shadow-none
+    `}>
+      <button onClick={onClose} className="lg:hidden absolute top-4 right-4 text-stone-400 p-1"><X size={20}/></button>
+      
       <div className="p-4 border-b border-stone-200">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-teal-700 flex items-center justify-center shrink-0">
@@ -96,14 +104,14 @@ function Sidebar({ view, setView, cats, activeCat, setActiveCat, cases, patients
       </div>
 
       <button onClick={onAdd} className="mx-3 mt-3 mb-1 flex items-center justify-center gap-2 bg-teal-700 hover:bg-teal-800 text-white py-2 px-4 rounded-lg text-sm font-medium transition-colors">
-        <Plus size={16}/> เพิ่มเคสใหม่
+        <Plus size={16}/> เพิ่มเคสผ่าตัด
       </button>
 
       <nav className="px-2 py-2 space-y-0.5">
         <p className="text-xs font-semibold text-stone-400 uppercase tracking-wider px-2 py-1.5">เมนู</p>
-        <NavBtn icon={LayoutDashboard} label="แดชบอร์ด" active={view==='dashboard'} onClick={()=>setView('dashboard')}/>
-        <NavBtn icon={List} label="รายการเคส" active={view==='list'} onClick={()=>setView('list')}/>
-        <NavBtn icon={Users} label={`ข้อมูลผู้ป่วย (${patients.length})`} active={view==='patients'} onClick={()=>setView('patients')}/>
+        <NavBtn icon={LayoutDashboard} label="แดชบอร์ด" active={view==='dashboard'} onClick={()=>{setView('dashboard'); onClose();}}/>
+        <NavBtn icon={List} label="รายการเคส" active={view==='list'} onClick={()=>{setView('list'); onClose();}}/>
+        <NavBtn icon={Users} label={`ข้อมูลผู้ป่วย (${patients.length})`} active={view==='patients'} onClick={()=>{setView('patients'); onClose();}}/>
         <NavBtn icon={BarChart3} label="สถิติ/กราฟ" active={view==='stats'} onClick={()=>setView('stats')}/>
         <NavBtn icon={Settings} label="ตั้งค่ากลุ่ม" active={view==='settings'} onClick={()=>setView('settings')}/>
       </nav>
@@ -111,7 +119,7 @@ function Sidebar({ view, setView, cats, activeCat, setActiveCat, cases, patients
       <div className="px-2 py-1 mt-1 border-t border-stone-100 flex-1 overflow-y-auto">
         <p className="text-xs font-semibold text-stone-400 uppercase tracking-wider px-2 py-1.5">กลุ่มเคส</p>
         {cats.map(cat=>(
-          <button key={cat.id} onClick={()=>{setActiveCat(cat.id);setView('list');}}
+          <button key={cat.id} onClick={()=>{setActiveCat(cat.id);setView('list'); onClose();}}
             className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-sm transition-colors ${activeCat===cat.id&&view==='list'?'bg-stone-100 text-stone-900 font-medium':'text-stone-600 hover:bg-stone-50'}`}>
             <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full shrink-0" style={{background:cat.color}}/>{cat.name}</span>
             <span className="text-xs text-stone-400 bg-stone-100 px-1.5 rounded">{count(cat.id)}</span>
@@ -209,7 +217,7 @@ function Dashboard({ cases, cats, patients, onOpenCase, setView }) {
         <p className="text-stone-400 text-sm">ภาพรวมการบันทึกเคสผ่าตัด</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {[
           {icon:Database, label:'เคสทั้งหมด', val:stats.total, bg:'bg-teal-50', txt:'text-teal-700'},
           {icon:Calendar, label:'เดือนนี้', val:stats.thisMonth, bg:'bg-amber-50', txt:'text-amber-700'},
@@ -224,7 +232,7 @@ function Dashboard({ cases, cats, patients, onOpenCase, setView }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
         {['story','review'].map(cid=>{
           const cat=cats.find(c=>c.id===cid);
           const cnt=cases.filter(c=>(c.categories||[]).includes(cid)).length;
@@ -338,7 +346,7 @@ function PatientList({ patients, setPatients, cases, showToast }) {
           className="w-full pl-10 pr-4 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-teal-500"/>
       </div>
 
-      <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-stone-200 rounded-xl overflow-x-auto">
         {filtered.length===0?(
           <div className="py-14 text-center text-stone-400"><User size={40} className="mx-auto mb-2 opacity-40"/><p className="text-sm">ไม่พบผู้ป่วย</p></div>
         ):(
@@ -501,7 +509,7 @@ function CaseList({ cases, cats, activeCat, onOpenCase, onEdit, onDelete, onExpo
           <FolderOpen size={44} className="mx-auto mb-2 opacity-40"/><p className="text-sm">ไม่พบเคส</p>
         </div>
       ):(
-        <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-stone-200 rounded-xl overflow-x-auto">
           <table className="w-full">
             <thead className="bg-stone-50 border-b border-stone-200">
               <tr>{['วันที่','ชื่อ-สกุล / HN','แพทย์','หัตถการ','เซลล์ / BC-PO','กลุ่ม',''].map(h=>(
@@ -595,13 +603,13 @@ function CaseDetail({ c, cats, patient, onBack, onEdit, onPrint }) {
               <div className="pl-6 text-stone-700 text-sm whitespace-pre-wrap bg-stone-50 rounded-xl p-4 border border-stone-100 leading-relaxed">{c.procedureDetail}</div>
             </div>
           )}
-          <DR icon={Users} label="เซลล์ที่ดูแล" value={c.salesRep}/>
+          <DR icon={Users} label="ดูแลโดย" value={c.salesRep}/>
           <DR icon={Hash} label="BC / PO" value={c.bcPo} mono/>
 
           {(c.images||[]).length>0&&(
             <div>
               <div className="flex items-center gap-2 text-sm font-medium text-stone-600 mb-3"><ImageIcon size={15}/> รูปภาพ ({c.images.length})</div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {c.images.map((img,i)=>(
                   <a key={i} href={img} target="_blank" rel="noopener noreferrer">
                     <img src={img} alt="" className="w-full h-36 object-cover rounded-xl border border-stone-200 hover:opacity-90"/>
@@ -618,7 +626,7 @@ function CaseDetail({ c, cats, patient, onBack, onEdit, onPrint }) {
 function DR({icon:Icon,label,value,mono}){
   return (
     <div className="flex gap-4 items-start">
-      <div className="flex items-center gap-2 text-sm font-medium text-stone-500 w-40 shrink-0 pt-0.5"><Icon size={14}/>{label}</div>
+      <div className="flex items-center gap-2 text-sm font-medium text-stone-500 w-28 sm:w-40 shrink-0 pt-0.5"><Icon size={14}/>{label}</div>
       <div className={`text-stone-800 text-sm ${mono?'font-mono':''}`}>{value||'-'}</div>
     </div>
   );
@@ -703,12 +711,12 @@ function CaseForm({ caseData, cats, allCases, patients, onSave, onCancel }) {
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="text-xs font-semibold text-stone-600 uppercase tracking-wider block mb-1.5 flex items-center gap-1"><Calendar size={12}/> วันที่ผ่าตัด *</label>
             <input type="date" value={form.date} onChange={e=>up('date',e.target.value)} className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-teal-500" required/>
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="text-xs font-semibold text-stone-600 uppercase tracking-wider block mb-1.5 flex items-center gap-1"><Stethoscope size={12}/> แพทย์</label>
             <input list="doc-list" value={form.doctor} onChange={e=>up('doctor',e.target.value)} placeholder="นพ./พญ. ..." className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-teal-500"/>
             <datalist id="doc-list">{docList.map(d=><option key={d} value={d}/>)}</datalist>
@@ -726,7 +734,7 @@ function CaseForm({ caseData, cats, allCases, patients, onSave, onCancel }) {
           <textarea value={form.procedureDetail} onChange={e=>up('procedureDetail',e.target.value)} rows={4} placeholder="บันทึกรายละเอียด เครื่องมือที่ใช้ ขนาด Implant ขั้นตอน..." className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-teal-500 resize-none leading-relaxed"/>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-semibold text-stone-600 uppercase tracking-wider block mb-1.5 flex items-center gap-1"><Users size={12}/> เซลล์ที่ดูแล</label>
             <input list="sales-list" value={form.salesRep} onChange={e=>up('salesRep',e.target.value)} placeholder="ชื่อผู้ดูแลเคส" className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-teal-500"/>
@@ -755,7 +763,7 @@ function CaseForm({ caseData, cats, allCases, patients, onSave, onCancel }) {
             <Upload size={15}/> คลิกเพื่อเลือกรูปภาพ
           </button>
           {(form.images||[]).length>0&&(
-            <div className="grid grid-cols-5 gap-2 mt-3">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-3">
               {form.images.map((img,i)=>(
                 <div key={i} className="relative group">
                   <img src={img} alt="" className="w-full h-20 object-cover rounded-lg border border-stone-200"/>
@@ -805,7 +813,7 @@ function StatsView({ cases, cats }) {
         <h2 className="text-xl font-semibold text-stone-800">สถิติ / กราฟ</h2>
         <p className="text-stone-400 text-sm">วิเคราะห์ข้อมูลเคสผ่าตัด</p>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard title="จำนวนเคสรายเดือน">
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={monthly}><CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4"/>
@@ -924,6 +932,7 @@ export default function App() {
   const [selId,setSelId]=useState(null);
   const [editId,setEditId]=useState(null);
   const [loading,setLoading]=useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast,setToast]=useState({msg:'',type:''});
   const showToast=(msg,type='info')=>setToast({msg,type});
 
@@ -1013,8 +1022,19 @@ export default function App() {
   const selPatient=selCase?patients.find(p=>p.id===selCase.patientId):null;
 
   return (
-    <div className="h-screen flex bg-stone-50" style={{fontFamily:"'Sarabun','Noto Sans Thai',system-ui,sans-serif"}}>
-      <Sidebar view={view} setView={setView} cats={cats} activeCat={activeCat} setActiveCat={setActiveCat} cases={cases} patients={patients} onAdd={()=>{setEditId(null);setView('form');}}/>
+    <div className="h-screen flex flex-col lg:flex-row bg-stone-50" style={{fontFamily:"'Sarabun','Noto Sans Thai',system-ui,sans-serif"}}>
+      {/* Mobile Header */}
+      <header className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-stone-200">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-teal-700 flex items-center justify-center"><Stethoscope size={18} className="text-white"/></div>
+          <span className="font-semibold text-stone-800">Surgery Tracker</span>
+        </div>
+        <button onClick={()=>setSidebarOpen(true)} className="p-2 text-stone-500 hover:bg-stone-50 rounded-lg"><Menu size={24}/></button>
+      </header>
+
+      {sidebarOpen && <div className="fixed inset-0 bg-stone-900/40 z-40 lg:hidden" onClick={()=>setSidebarOpen(false)}/>}
+      
+      <Sidebar view={view} setView={setView} cats={cats} activeCat={activeCat} setActiveCat={setActiveCat} cases={cases} patients={patients} onAdd={()=>{setEditId(null);setView('form'); setSidebarOpen(false);}} isOpen={sidebarOpen} onClose={()=>setSidebarOpen(false)}/>
       <main className="flex-1 overflow-y-auto">
         {view==='dashboard' && <Dashboard cases={cases} cats={cats} patients={patients} onOpenCase={id=>{setSelId(id);setView('detail');}} setView={setView}/>}
         {view==='list' && <CaseList cases={cases} cats={cats} activeCat={activeCat} onOpenCase={id=>{setSelId(id);setView('detail');}} onEdit={id=>{setEditId(id);setView('form');}} onDelete={handleDelete} onExportCSV={handleExportCSV}/>}
